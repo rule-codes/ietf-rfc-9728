@@ -1,0 +1,85 @@
+import IETF_RFC_9728
+import Testing
+
+@Suite
+struct `IETF.RFC.9728 Tests` {
+    static func uri(_ string: String) throws(IETF.RFC.`3986`.Error) -> IETF.RFC.`3986`.URI {
+        try IETF.RFC.`3986`.URI(string)
+    }
+
+    static func text(_ bytes: [UInt8]) -> String {
+        String(decoding: bytes, as: UTF8.self)
+    }
+}
+
+extension `IETF.RFC.9728 Tests` {
+    @Test
+    func `3.2 metadata is written in the RFC's member order`() throws {
+        let metadata = try IETF.RFC.`9728`.Metadata(
+            resource: Self.uri("https://resource.example.com/tools"),
+            authorizationServers: [Self.uri("https://as1.example.com")],
+            bearerMethods: [.header]
+        )
+        #expect(
+            Self.text(metadata.encoded())
+                == #"{"resource":"https://resource.example.com/tools","authorization_servers":["https://as1.example.com"],"bearer_methods_supported":["header"]}"#
+        )
+    }
+
+    @Test
+    func `3.2 metadata reads back to an equal value`() throws {
+        let metadata = try IETF.RFC.`9728`.Metadata(
+            resource: Self.uri("https://resource.example.com"),
+            authorizationServers: [Self.uri("https://as1.example.com"), Self.uri("https://as2.example.net")],
+            scopes: ["profile", "email"],
+            bearerMethods: [.header, .body],
+            name: "Example"
+        )
+        #expect(try IETF.RFC.`9728`.Metadata(decoding: metadata.encoded()) == metadata)
+    }
+
+    @Test
+    func `3.2 metadata without resource is refused`() {
+        #expect(throws: IETF.RFC.`9728`.Error.missingParameter("resource")) {
+            try IETF.RFC.`9728`.Metadata(decoding: Array(#"{"authorization_servers":[]}"#.utf8))
+        }
+    }
+
+    @Test
+    func `3.2 an unknown bearer method is refused`() {
+        #expect(throws: IETF.RFC.`9728`.Error.self) {
+            try IETF.RFC.`9728`.Metadata(decoding: Array(#"{"resource":"https://r.example","bearer_methods_supported":["cookie"]}"#.utf8))
+        }
+    }
+
+    @Test
+    func `3.1 the well-known suffix goes between the host and the path`() throws {
+        #expect(
+            try IETF.RFC.`9728`.Metadata.location(of: Self.uri("https://resource.example.com/resource1")).value
+                == "https://resource.example.com/.well-known/oauth-protected-resource/resource1"
+        )
+        #expect(
+            try IETF.RFC.`9728`.Metadata.location(of: Self.uri("https://resource.example.com")).value
+                == "https://resource.example.com/.well-known/oauth-protected-resource"
+        )
+        #expect(
+            try IETF.RFC.`9728`.Metadata.location(of: Self.uri("https://resource.example.com/")).value
+                == "https://resource.example.com/.well-known/oauth-protected-resource"
+        )
+    }
+
+    @Test
+    func `5.1 the challenge names the metadata before the Bearer parameters`() throws {
+        let metadata = try Self.uri("https://resource.example.com/.well-known/oauth-protected-resource")
+        #expect(
+            IETF.RFC.`9728`.Challenge(metadata: metadata).wwwAuthenticateHeaderValue()
+                == #"Bearer resource_metadata="https://resource.example.com/.well-known/oauth-protected-resource""#
+        )
+        let refused = IETF.RFC.`9728`.Challenge(metadata: metadata, bearer: .init(error: .invalidToken))
+        #expect(
+            refused.wwwAuthenticateHeaderValue()
+                == #"Bearer resource_metadata="https://resource.example.com/.well-known/oauth-protected-resource", error="invalid_token""#
+        )
+        #expect(try IETF.RFC.`9728`.Challenge.parse(from: refused.wwwAuthenticateHeaderValue()) == refused)
+    }
+}
