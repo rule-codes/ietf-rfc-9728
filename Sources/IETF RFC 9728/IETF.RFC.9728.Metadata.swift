@@ -1,7 +1,8 @@
 internal import Byte
 
 extension IETF.RFC.`9728` {
-    @frozen public struct Metadata: Hashable, Sendable {
+    // UNFROZEN: holds a subset of the RFC 9728 metadata parameters; more will be added
+    public struct Metadata: Hashable, Sendable {
         public let resource: IETF.RFC.`3986`.URI
         public let authorizationServers: [IETF.RFC.`3986`.URI]
         public let scopes: [String]
