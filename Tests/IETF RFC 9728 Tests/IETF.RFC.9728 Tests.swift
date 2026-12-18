@@ -82,4 +82,13 @@ extension `IETF.RFC.9728 Tests` {
         )
         #expect(try IETF.RFC.`9728`.Challenge.parse(from: refused.wwwAuthenticateHeaderValue()) == refused)
     }
+
+    @Test
+    func `5.1 resource_metadata is read as a parameter, not inside another value`() throws {
+        let header =
+            #"Bearer error_description="see resource_metadata=\"x\"", resource_metadata="https://a.example/.well-known/oauth-protected-resource""#
+        let challenge = try IETF.RFC.`9728`.Challenge.parse(from: header)
+        #expect(challenge.metadata.value == "https://a.example/.well-known/oauth-protected-resource")
+        #expect(challenge.bearer.errorDescription == #"see resource_metadata="x""#)
+    }
 }

@@ -20,19 +20,24 @@ extension IETF.RFC.`9728`.Challenge {
     }
 
     public static func parse(from headerValue: String) throws(IETF.RFC.`9728`.Error) -> IETF.RFC.`9728`.Challenge {
-        let bearer: IETF.RFC.`6750`.Bearer.Challenge
+        let parsed: IETF.RFC.`6750`.Bearer.Challenge
         do throws(IETF.RFC.`6750`.Bearer.Error) {
-            bearer = try .parse(from: headerValue)
+            parsed = try .parse(from: headerValue)
         } catch {
             throw .invalidParameter("WWW-Authenticate", reason: "must be a Bearer challenge")
         }
-        guard let start = headerValue.firstRange(of: #"resource_metadata=""#) else {
+        guard let value = parsed.parameters["resource_metadata"] else {
             throw .missingParameter("resource_metadata")
         }
-        let value = headerValue[start.upperBound...]
-        guard let end = value.firstIndex(of: "\"") else {
-            throw .invalidParameter("resource_metadata", reason: "must be a quoted string")
-        }
-        return .init(metadata: try IETF.RFC.`9728`.Metadata.uri(String(value[..<end]), "resource_metadata"), bearer: bearer)
+        var others = parsed.parameters
+        others["resource_metadata"] = nil
+        let bearer = IETF.RFC.`6750`.Bearer.Challenge(
+            realm: parsed.realm,
+            scope: parsed.scope,
+            error: parsed.error,
+            errorDescription: parsed.errorDescription,
+            parameters: others
+        )
+        return .init(metadata: try IETF.RFC.`9728`.Metadata.uri(value, "resource_metadata"), bearer: bearer)
     }
 }
