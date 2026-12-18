@@ -53,6 +53,18 @@ extension `IETF.RFC.9728 Tests` {
     }
 
     @Test
+    func `1.2 an http resource is refused and an https one is read`() throws {
+        #expect(throws: IETF.RFC.`9728`.Error.self) {
+            try IETF.RFC.`9728`.Metadata(resource: Self.uri("http://resource.example.com"))
+        }
+        #expect(throws: IETF.RFC.`9728`.Error.self) {
+            try IETF.RFC.`9728`.Metadata(decoding: Array(#"{"resource":"http://r.example"}"#.utf8))
+        }
+        let metadata = try IETF.RFC.`9728`.Metadata(decoding: Array(#"{"resource":"https://r.example"}"#.utf8))
+        #expect(metadata.resource.value == "https://r.example")
+    }
+
+    @Test
     func `3.1 the well-known suffix goes between the host and the path`() throws {
         #expect(
             try IETF.RFC.`9728`.Metadata.location(of: Self.uri("https://resource.example.com/resource1")).value

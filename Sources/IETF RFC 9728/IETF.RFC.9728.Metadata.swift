@@ -17,8 +17,8 @@ extension IETF.RFC.`9728` {
             name: String? = nil
         ) throws(IETF.RFC.`9728`.Error) {
             let scheme = resource.scheme?.value.lowercased()
-            guard scheme == "https" || scheme == "http" else {
-                throw .invalidParameter("resource", reason: "must be an absolute http or https URI")
+            guard scheme == "https" else {
+                throw .invalidParameter("resource", reason: "must be an absolute https URI")
             }
             guard resource.fragment == nil else {
                 throw .invalidParameter("resource", reason: "must not include a fragment")
@@ -117,7 +117,7 @@ extension IETF.RFC.`9728`.Metadata {
     public static func location(of resource: IETF.RFC.`3986`.URI) throws(IETF.RFC.`9728`.Error) -> IETF.RFC.`3986`.URI {
         let text = resource.value
         guard let separator = text.firstRange(of: "://") else {
-            throw .invalidParameter("resource", reason: "must be an absolute http or https URI")
+            throw .invalidParameter("resource", reason: "must be an absolute https URI")
         }
         let afterScheme = text[separator.upperBound...]
         let end = afterScheme.firstIndex { $0 == "/" || $0 == "?" } ?? text.endIndex
