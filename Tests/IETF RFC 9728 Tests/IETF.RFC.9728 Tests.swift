@@ -84,15 +84,15 @@ extension `IETF.RFC.9728 Tests` {
     func `5.1 the challenge names the metadata before the Bearer parameters`() throws {
         let metadata = try Self.uri("https://resource.example.com/.well-known/oauth-protected-resource")
         #expect(
-            IETF.RFC.`9728`.Challenge(metadata: metadata).wwwAuthenticateHeaderValue()
+            IETF.RFC.`9728`.Challenge(metadata: metadata).header()
                 == #"Bearer resource_metadata="https://resource.example.com/.well-known/oauth-protected-resource""#
         )
         let refused = IETF.RFC.`9728`.Challenge(metadata: metadata, bearer: .init(error: .invalidToken))
         #expect(
-            refused.wwwAuthenticateHeaderValue()
+            refused.header()
                 == #"Bearer resource_metadata="https://resource.example.com/.well-known/oauth-protected-resource", error="invalid_token""#
         )
-        #expect(try IETF.RFC.`9728`.Challenge.parse(from: refused.wwwAuthenticateHeaderValue()) == refused)
+        #expect(try IETF.RFC.`9728`.Challenge.parse(from: refused.header()) == refused)
     }
 
     @Test

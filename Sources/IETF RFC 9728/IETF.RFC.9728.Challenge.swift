@@ -11,9 +11,7 @@ extension IETF.RFC.`9728` {
 }
 
 extension IETF.RFC.`9728`.Challenge {
-    // swift-linter:disable:next compound identifier
-    // REASON: the name of IETF.RFC.`6750`.Bearer.Challenge's own function, which this challenge extends; one name across both standards.
-    public func wwwAuthenticateHeaderValue() -> String {
+    public func header() -> String {
         let parameter = #"resource_metadata="\#(metadata.value)""#
         let rest = bearer.wwwAuthenticateHeaderValue().dropFirst("Bearer".count)
         return "Bearer " + parameter + (rest.isEmpty ? "" : "," + rest)

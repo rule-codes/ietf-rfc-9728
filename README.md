@@ -1,6 +1,6 @@
 # ietf-rfc-9728
 
-Use this package when a server guards a resource with OAuth 2.0 bearer tokens and tells clients where to sign in, or when a client reads that answer. Write the resource's metadata document with `IETF.RFC.`9728`.Metadata` and its `encoded()`, and serve it at `location`; read one back with `init(decoding:)`. Answer a request without a usable token with `IETF.RFC.`9728`.Challenge` and its `wwwAuthenticateHeaderValue()`; read a challenge with `parse(from:)`. Malformed input throws `IETF.RFC.`9728`.Error`. The package makes no HTTP requests. The bearer token itself and its error codes come from ietf-rfc-6750.
+Use this package when a server guards a resource with OAuth 2.0 bearer tokens and tells clients where to sign in, or when a client reads that answer. Write the resource's metadata document with `IETF.RFC.`9728`.Metadata` and its `encoded()`, and serve it at `location`; read one back with `init(decoding:)`. Answer a request without a usable token with `IETF.RFC.`9728`.Challenge` and its `header()`; read a challenge with `parse(from:)`. Malformed input throws `IETF.RFC.`9728`.Error`. The package makes no HTTP requests. The bearer token itself and its error codes come from ietf-rfc-6750.
 
 ## Laws
 
