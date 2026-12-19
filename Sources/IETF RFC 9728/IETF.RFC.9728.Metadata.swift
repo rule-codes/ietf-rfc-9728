@@ -116,10 +116,23 @@ extension IETF.RFC.`9728`.Metadata {
 
     public static func location(of resource: IETF.RFC.`3986`.URI) throws(IETF.RFC.`9728`.Error) -> IETF.RFC.`3986`.URI {
         let text = resource.value
-        guard let separator = text.firstRange(of: "://") else {
+        var scan = text.startIndex
+        var afterSchemeStart: String.Index?
+        while let colon = text[scan...].firstIndex(of: ":") {
+            let slashes = text.index(after: colon)
+            if slashes < text.endIndex, text[slashes] == "/" {
+                let second = text.index(after: slashes)
+                if second < text.endIndex, text[second] == "/" {
+                    afterSchemeStart = text.index(after: second)
+                    break
+                }
+            }
+            scan = text.index(after: colon)
+        }
+        guard let afterSchemeStart else {
             throw .invalidParameter("resource", reason: "must be an absolute https URI")
         }
-        let afterScheme = text[separator.upperBound...]
+        let afterScheme = text[afterSchemeStart...]
         let end = afterScheme.firstIndex { $0 == "/" || $0 == "?" } ?? text.endIndex
         var rest = String(text[end...])
         if rest == "/" { rest = "" }
