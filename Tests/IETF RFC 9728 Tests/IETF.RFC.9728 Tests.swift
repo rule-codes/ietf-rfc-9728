@@ -27,6 +27,12 @@ extension `IETF.RFC.9728 Tests` {
     }
 
     @Test
+    func `3.1 metadata names the well known location of its resource`() throws {
+        let metadata = try IETF.RFC.`9728`.Metadata(resource: Self.uri("https://resource.example.com/tools"))
+        #expect(try metadata.location == Self.uri("https://resource.example.com/.well-known/oauth-protected-resource/tools"))
+    }
+
+    @Test
     func `3.2 metadata reads back to an equal value`() throws {
         let metadata = try IETF.RFC.`9728`.Metadata(
             resource: Self.uri("https://resource.example.com"),

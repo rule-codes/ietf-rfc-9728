@@ -1,5 +1,5 @@
 extension IETF.RFC.`9728` {
-    @frozen public struct Challenge: Hashable, Sendable {
+    @frozen public struct Challenge: Hashable {
         public let metadata: IETF.RFC.`3986`.URI
         public let bearer: IETF.RFC.`6750`.Bearer.Challenge
 
