@@ -1,5 +1,7 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
+    import Byte
+    import IETF_RFC_9110
     import IETF_RFC_9728
     import Testing
 
@@ -79,9 +81,27 @@
         @Test
         func `Challenge header`() {
             let challenge = IETF.RFC.`9728`.Challenge(metadata: Self.resource)
-            Self.record("IETF.RFC.`9728`.Challenge.header()", expected: 4) {
+            Self.record("IETF.RFC.`9728`.Challenge.header()", expected: 2) {
                 // CEILING: the header is a new string joined from the metadata location and the bearer parameters
                 Benchmark.consume(challenge.header())
+            }
+        }
+
+        @Test
+        func `Response refusing with a challenge`() {
+            let challenge = IETF.RFC.`9728`.Challenge(metadata: Self.resource)
+            Self.record("IETF.RFC.`9110`.Message.Response.init(challenge:content:)", expected: 3) {
+                // CEILING: the response holds a new array of header fields and the new string of the challenge header
+                Benchmark.consume(IETF.RFC.`9110`.Message.Response<[Byte]>(challenge: challenge))
+            }
+        }
+
+        @Test
+        func `Response answering with metadata`() {
+            let metadata = Self.metadata
+            Self.record("IETF.RFC.`9110`.Message.Response.init(metadata:)", expected: 3) {
+                // CEILING: the response holds new header fields, and as its content a new array of the bytes encoded from the metadata
+                Benchmark.consume(IETF.RFC.`9110`.Message.Response<[Byte]>(metadata: metadata))
             }
         }
     }

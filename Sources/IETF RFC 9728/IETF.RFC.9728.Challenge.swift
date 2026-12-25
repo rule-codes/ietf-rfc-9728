@@ -12,9 +12,9 @@ extension IETF.RFC.`9728` {
 
 extension IETF.RFC.`9728`.Challenge {
     public func header() -> String {
-        let parameter = #"resource_metadata="\#(metadata.value)""#
         let rest = bearer.wwwAuthenticateHeaderValue().dropFirst("Bearer".count)
-        return "Bearer " + parameter + (rest.isEmpty ? "" : "," + rest)
+        let separator = rest.isEmpty ? "" : ","
+        return #"Bearer resource_metadata="\#(metadata.value)"\#(separator)\#(rest)"#
     }
 
     public static func parse(from headerValue: String) throws(IETF.RFC.`9728`.Error) -> IETF.RFC.`9728`.Challenge {
