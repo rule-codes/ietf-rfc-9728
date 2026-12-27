@@ -115,27 +115,13 @@ extension IETF.RFC.`9728`.Metadata {
     }
 
     public static func location(of resource: IETF.RFC.`3986`.URI) throws(IETF.RFC.`9728`.Error) -> IETF.RFC.`3986`.URI {
-        let text = resource.value
-        var scan = text.startIndex
-        var afterSchemeStart: String.Index?
-        while let colon = text[scan...].firstIndex(of: ":") {
-            let slashes = text.index(after: colon)
-            if slashes < text.endIndex, text[slashes] == "/" {
-                let second = text.index(after: slashes)
-                if second < text.endIndex, text[second] == "/" {
-                    afterSchemeStart = text.index(after: second)
-                    break
-                }
-            }
-            scan = text.index(after: colon)
-        }
-        guard let afterSchemeStart else {
+        let text = resource.value.utf8
+        let hierarchy = text.drop { $0 != UInt8(ascii: ":") }
+        guard resource.scheme != nil, hierarchy.starts(with: "://".utf8) else {
             throw .invalidParameter("resource", reason: "must be an absolute https URI")
         }
-        let afterScheme = text[afterSchemeStart...]
-        let end = afterScheme.firstIndex { $0 == "/" || $0 == "?" } ?? text.endIndex
-        var rest = String(text[end...])
-        if rest == "/" { rest = "" }
-        return try uri(String(text[..<end]) + suffix + rest, "resource")
+        let rest = hierarchy.dropFirst(3).drop { $0 != UInt8(ascii: "/") && $0 != UInt8(ascii: "?") && $0 != UInt8(ascii: "#") }
+        let origin = String(Substring(text.dropLast(rest.count)))
+        return try uri(origin + suffix + (rest.elementsEqual("/".utf8) ? "" : String(Substring(rest))), "resource")
     }
 }

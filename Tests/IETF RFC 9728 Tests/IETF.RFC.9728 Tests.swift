@@ -18,11 +18,13 @@ extension `IETF.RFC.9728 Tests` {
         let metadata = try IETF.RFC.`9728`.Metadata(
             resource: Self.uri("https://resource.example.com/tools"),
             authorizationServers: [Self.uri("https://as1.example.com")],
-            bearerMethods: [.header]
+            scopes: ["profile"],
+            bearerMethods: [.header],
+            name: "Example"
         )
         #expect(
             Self.text(metadata.encoded())
-                == #"{"resource":"https://resource.example.com/tools","authorization_servers":["https://as1.example.com"],"bearer_methods_supported":["header"]}"#
+                == #"{"resource":"https://resource.example.com/tools","authorization_servers":["https://as1.example.com"],"scopes_supported":["profile"],"bearer_methods_supported":["header"],"resource_name":"Example"}"#
         )
     }
 
@@ -108,5 +110,92 @@ extension `IETF.RFC.9728 Tests` {
         let challenge = try IETF.RFC.`9728`.Challenge.parse(from: header)
         #expect(challenge.metadata.value == "https://a.example/.well-known/oauth-protected-resource")
         #expect(challenge.bearer.errorDescription == #"see resource_metadata="x""#)
+    }
+
+    @Test
+    func `3.2 metadata without optional members is written with its resource alone`() throws {
+        let metadata = try IETF.RFC.`9728`.Metadata(resource: Self.uri("https://r.example"))
+        #expect(Self.text(metadata.encoded()) == #"{"resource":"https://r.example"}"#)
+    }
+
+    @Test(
+        arguments: [
+            ("[]", .notAnObject),
+            (#"{"resource":null}"#, .missingParameter("resource")),
+            (#"{"resource":1}"#, .invalidParameter("resource", reason: "must be a JSON string")),
+            (#"{"resource":"https://a b"}"#, .invalidParameter("resource", reason: "must be a URI")),
+            (#"{"resource":"/tools"}"#, .invalidParameter("resource", reason: "must be an absolute https URI")),
+            (#"{"resource":"https://r.example#a"}"#, .invalidParameter("resource", reason: "must not include a fragment")),
+            (
+                #"{"resource":"https://r.example","scopes_supported":"a"}"#,
+                .invalidParameter("scopes_supported", reason: "must be a JSON array of strings")
+            ),
+            (
+                #"{"resource":"https://r.example","scopes_supported":[1]}"#,
+                .invalidParameter("scopes_supported", reason: "must be a JSON array of strings")
+            ),
+            (
+                #"{"resource":"https://r.example","authorization_servers":["a b"]}"#,
+                .invalidParameter("authorization_servers", reason: "must be a URI")
+            ),
+        ] as [(String, IETF.RFC.`9728`.Error)]
+    )
+    func `3.2 metadata that is not well formed names its fault`(text: String, error: IETF.RFC.`9728`.Error) {
+        #expect(throws: error) { try IETF.RFC.`9728`.Metadata(decoding: Array(text.utf8)) }
+    }
+
+    @Test
+    func `3.2 metadata that is no JSON is refused with the fault of RFC 8259`() {
+        let error = #expect(throws: IETF.RFC.`9728`.Error.self) { try IETF.RFC.`9728`.Metadata(decoding: Array("{".utf8)) }
+        guard case .invalidJSON = error else {
+            Issue.record("the fault is \(String(describing: error))")
+            return
+        }
+    }
+
+    @Test
+    func `3.2 a null member is read as an absent one`() throws {
+        let text = #"{"resource":"https://r.example","scopes_supported":null,"resource_name":null}"#
+        #expect(
+            try IETF.RFC.`9728`.Metadata(decoding: Array(text.utf8)) == IETF.RFC.`9728`.Metadata(resource: Self.uri("https://r.example"))
+        )
+    }
+
+    @Test(
+        arguments: [
+            ("https://r.example?a=1", "https://r.example/.well-known/oauth-protected-resource?a=1"),
+            ("https://r.example:8443/a?b=c://d/e", "https://r.example:8443/.well-known/oauth-protected-resource/a?b=c://d/e"),
+            ("https://r.example#a/b", "https://r.example/.well-known/oauth-protected-resource#a/b"),
+        ]
+    )
+    func `3.1 the well-known suffix follows the authority`(resource: String, location: String) throws {
+        #expect(try IETF.RFC.`9728`.Metadata.location(of: Self.uri(resource)).value == location)
+    }
+
+    @Test(arguments: ["/tools", "//r.example/tools", "/a?b=https://c/d", "https:/a://b", "https:a", "https:", "urn:a://b"])
+    func `3.1 a resource without a scheme and an authority has no location`(resource: String) {
+        #expect(throws: IETF.RFC.`9728`.Error.invalidParameter("resource", reason: "must be an absolute https URI")) {
+            try IETF.RFC.`9728`.Metadata.location(of: Self.uri(resource))
+        }
+    }
+
+    @Test(
+        arguments: [
+            ("Basic realm=\"a\"", .invalidParameter("WWW-Authenticate", reason: "must be a Bearer challenge")),
+            ("Bearer realm=\"a\"", .missingParameter("resource_metadata")),
+            ("Bearer resource_metadata=\"a b\"", .invalidParameter("resource_metadata", reason: "must be a URI")),
+        ] as [(String, IETF.RFC.`9728`.Error)]
+    )
+    func `5.1 a header without a readable metadata location names its fault`(header: String, error: IETF.RFC.`9728`.Error) {
+        #expect(throws: error) { try IETF.RFC.`9728`.Challenge.parse(from: header) }
+    }
+
+    @Test
+    func `5.1 every Bearer parameter is read back beside the metadata location`() throws {
+        let challenge = IETF.RFC.`9728`.Challenge(
+            metadata: try Self.uri("https://r.example/.well-known/oauth-protected-resource"),
+            bearer: .init(realm: "a", scope: "b", error: .insufficientScope, errorDescription: "c", parameters: ["d": "e"])
+        )
+        #expect(try IETF.RFC.`9728`.Challenge.parse(from: challenge.header()) == challenge)
     }
 }
