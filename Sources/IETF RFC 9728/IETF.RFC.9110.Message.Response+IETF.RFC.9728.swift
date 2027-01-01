@@ -20,7 +20,7 @@ extension IETF.RFC.`9110`.Message.Response where Content == [Byte] {
         self.init(
             status: .ok,
             headers: [IETF.RFC.`9110`.Field(name: .contentType, value: IETF.RFC.`9110`.Field.Value(unchecked: "application/json"))],
-            content: metadata.encoded().map(Byte.init(bitPattern:))
+            content: metadata.encoded()
         )
     }
 }

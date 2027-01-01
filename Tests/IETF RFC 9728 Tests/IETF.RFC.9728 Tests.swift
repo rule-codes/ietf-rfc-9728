@@ -1,3 +1,4 @@
+import Byte
 import IETF_RFC_9728
 import Testing
 
@@ -7,7 +8,7 @@ struct `IETF.RFC.9728 Tests` {
         try IETF.RFC.`3986`.URI(string)
     }
 
-    static func text(_ bytes: [UInt8]) -> String {
+    static func text(_ bytes: [Byte]) -> String {
         String(decoding: bytes, as: UTF8.self)
     }
 }
@@ -49,14 +50,14 @@ extension `IETF.RFC.9728 Tests` {
     @Test
     func `3.2 metadata without resource is refused`() {
         #expect(throws: IETF.RFC.`9728`.Error.missingParameter("resource")) {
-            try IETF.RFC.`9728`.Metadata(decoding: Array(#"{"authorization_servers":[]}"#.utf8))
+            try IETF.RFC.`9728`.Metadata(decoding: Array(utf8: #"{"authorization_servers":[]}"#))
         }
     }
 
     @Test
     func `3.2 an unknown bearer method is refused`() {
         #expect(throws: IETF.RFC.`9728`.Error.self) {
-            try IETF.RFC.`9728`.Metadata(decoding: Array(#"{"resource":"https://r.example","bearer_methods_supported":["cookie"]}"#.utf8))
+            try IETF.RFC.`9728`.Metadata(decoding: Array(utf8: #"{"resource":"https://r.example","bearer_methods_supported":["cookie"]}"#))
         }
     }
 
@@ -66,9 +67,9 @@ extension `IETF.RFC.9728 Tests` {
             try IETF.RFC.`9728`.Metadata(resource: Self.uri("http://resource.example.com"))
         }
         #expect(throws: IETF.RFC.`9728`.Error.self) {
-            try IETF.RFC.`9728`.Metadata(decoding: Array(#"{"resource":"http://r.example"}"#.utf8))
+            try IETF.RFC.`9728`.Metadata(decoding: Array(utf8: #"{"resource":"http://r.example"}"#))
         }
-        let metadata = try IETF.RFC.`9728`.Metadata(decoding: Array(#"{"resource":"https://r.example"}"#.utf8))
+        let metadata = try IETF.RFC.`9728`.Metadata(decoding: Array(utf8: #"{"resource":"https://r.example"}"#))
         #expect(metadata.resource.value == "https://r.example")
     }
 
@@ -141,12 +142,12 @@ extension `IETF.RFC.9728 Tests` {
         ] as [(String, IETF.RFC.`9728`.Error)]
     )
     func `3.2 metadata that is not well formed names its fault`(text: String, error: IETF.RFC.`9728`.Error) {
-        #expect(throws: error) { try IETF.RFC.`9728`.Metadata(decoding: Array(text.utf8)) }
+        #expect(throws: error) { try IETF.RFC.`9728`.Metadata(decoding: Array(utf8: text)) }
     }
 
     @Test
     func `3.2 metadata that is no JSON is refused with the fault of RFC 8259`() {
-        let error = #expect(throws: IETF.RFC.`9728`.Error.self) { try IETF.RFC.`9728`.Metadata(decoding: Array("{".utf8)) }
+        let error = #expect(throws: IETF.RFC.`9728`.Error.self) { try IETF.RFC.`9728`.Metadata(decoding: Array(utf8: "{")) }
         guard case .invalidJSON = error else {
             Issue.record("the fault is \(String(describing: error))")
             return
@@ -157,7 +158,7 @@ extension `IETF.RFC.9728 Tests` {
     func `3.2 a null member is read as an absent one`() throws {
         let text = #"{"resource":"https://r.example","scopes_supported":null,"resource_name":null}"#
         #expect(
-            try IETF.RFC.`9728`.Metadata(decoding: Array(text.utf8)) == IETF.RFC.`9728`.Metadata(resource: Self.uri("https://r.example"))
+            try IETF.RFC.`9728`.Metadata(decoding: Array(utf8: text)) == IETF.RFC.`9728`.Metadata(resource: Self.uri("https://r.example"))
         )
     }
 

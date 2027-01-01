@@ -27,6 +27,6 @@ import Testing
         let answer = IETF.RFC.`9110`.Message.Response<[Byte]>(metadata: metadata)
         #expect(answer.status == .ok)
         #expect(answer.headers[.contentType].first?.text == "application/json")
-        #expect(Fixture.text((answer.content ?? []).map(\.bitPattern)) == Fixture.text(metadata.encoded()))
+        #expect(answer.content == metadata.encoded())
     }
 }
